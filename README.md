@@ -25,6 +25,7 @@ OpenChamber 扩展：右侧栏面板显示 DeepSeek 余额、用量和峰谷计�
 - **消息菜单**：任意 DeepSeek 助手回复的 `...` 菜单里有「**本条 DeepSeek 费用**」——按该消息发生时刻的峰谷价算官方费用，弹 toast（带复制按钮），不打开面板
 - **会话排行**：面板里按当前区间（今日 / 昨日 / 近 7 天 / 近 30 天）列出花费最高的 5 个会话，含次数与最近调用时间，点击直接跳到该会话
 - **今日 vs 昨日**：今日费用卡下方显示相对昨日的变化（金额 + 百分比）；区间切换新增「昨日」
+- **原生用量卡片**：注册为 quota provider，在 OpenChamber 2.7+ 的「用量」页（含顶栏/手机端）显示一张「DeepSeek 用量」卡，窗口为「今日 / 昨日 / 近 7 天」的官方价花费；安装时需允许读取 OpenCode 里 `deepseek` 的凭据
 - **Work Status 区块**：聊天右侧状态卡里常驻一节 —— 本会话（宿主传入真实 session，主/子代理拆分、开始时间与最近调用）、今日费用、余额 + 峰谷徽标与切换倒计时，标题栏带刷新按钮，切换会话立即重算
   - 需要 OpenChamber **2.0.1+**（`contributes.statusSection`）
 - **全屏看板**：会话列表上方「Extension pages」→ **DeepSeek Usage**——近 12 周日历热力图 + 会话烧钱排行（点击直接跳到该会话）
@@ -43,7 +44,7 @@ OpenChamber 扩展：右侧栏面板显示 DeepSeek 余额、用量和峰谷计�
 
 > git 安装会把包复制到 OpenChamber 数据目录；folder 安装直接跑源码目录。
 > 发布新版本时记得提升 `package.json` 里的 `version`。
-> 需要 OpenChamber 2.0.1+（statusSection、background action 与看板页）。
+> 需要 OpenChamber 2.7.0+（quota 用量卡片；其余功能 2.0.1+ 即可）。
 
 ## 开发
 
@@ -83,11 +84,12 @@ An OpenChamber extension: a rail panel, a chat Work Status section, a message-me
 - **Message action**: “本条 DeepSeek 费用 / Message cost” inside any assistant message's `…` menu — a background action that shows a persistent, copyable toast without opening a panel
 - **Session ranking**: the panel lists the top 5 sessions by cost for the selected range (today / yesterday / last 7 / last 30 days), with calls and last activity; click a row to open that session
 - **Today vs yesterday**: the today card shows the change against yesterday (amount and percent); “Yesterday” is a range option too
+- **Native usage card**: registers as a quota provider, so OpenChamber 2.7+'s Usage page (header and phone included) shows a “DeepSeek 用量” card with “今日 / 昨日 / 近7天” windows carrying official-cost spend; approving it grants read access to the `deepseek` credential OpenCode holds
 - **Work Status section**: a compact block in the chat's right-hand status card, rendered by the extension with the real session id from the host — current session (incl. subagents), today's cost and balance, plus the peak/off-peak badge and switch countdown, with a refresh button in its header. Requires OpenChamber 2.0.1+ (`contributes.statusSection`)
 - **Dashboard**: “Extension pages” → DeepSeek Usage — a 12-week calendar heatmap and a session ranking (click a row to open that session)
 - **Bilingual UI**: follows the host locale (zh-* → Chinese, otherwise English)
 
-Install: OpenChamber → Settings → Extensions → paste `https://github.com/shusongLu/openchamber-deepseek-usage` → **Allow and enable**. Requires OpenChamber 2.5.2+.
+Install: OpenChamber → Settings → Extensions → paste `https://github.com/shusongLu/openchamber-deepseek-usage` → **Allow and enable**. Requires OpenChamber 2.7.0+ (the quota usage card; the rest works from 2.0.1).
 
 The extension requests the `sessions` capability (to open a session from the dashboard) and permission to run its local service. The service only reads `opencode.db`, calls the DeepSeek balance endpoint and fetches a USD→CNY rate.
 

@@ -1325,6 +1325,65 @@ const server = createServer((req, res) => {
         return;
       }
 
+      if (url.pathname === '/quota') {
+        const body = await readJsonBody(req);
+        if (!body || body.method !== 'usage.read') {
+          sendJson(res, 200, { ok: false, error: { message: 'unsupported-method' } });
+          return;
+        }
+        const usage = getUsage();
+        if ('error' in usage) {
+          sendJson(res, 200, {
+            ok: true,
+            data: { ok: false, configured: true, error: usage.error, usage: null },
+          });
+          return;
+        }
+        const now = Date.now();
+        const { snapshot } = usage;
+        const today = snapshot.days.get(localDate(now)) ?? null;
+        const yesterdayDate = new Date(now);
+        yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+        const yesterday = snapshot.days.get(localDate(yesterdayDate.getTime())) ?? null;
+        let last7 = 0;
+        for (let i = 0; i < 7; i += 1) {
+          const d = new Date(now);
+          d.setDate(d.getDate() - i);
+          last7 += snapshot.days.get(localDate(d.getTime()))?.official ?? 0;
+        }
+        const endOfDay = new Date();
+        endOfDay.setHours(24, 0, 0, 0);
+        sendJson(res, 200, {
+          ok: true,
+          data: {
+            ok: true,
+            configured: true,
+            planLabel: '官方价',
+            usage: {
+              windows: {
+                今日: {
+                  usedPercent: null,
+                  windowSeconds: 86400,
+                  resetAt: endOfDay.getTime(),
+                  valueLabel: fmtCny(today?.official ?? 0),
+                },
+                昨日: {
+                  usedPercent: null,
+                  windowSeconds: 86400,
+                  valueLabel: fmtCny(yesterday?.official ?? 0),
+                },
+                近7天: {
+                  usedPercent: null,
+                  windowSeconds: 604800,
+                  valueLabel: fmtCny(last7),
+                },
+              },
+            },
+          },
+        });
+        return;
+      }
+
       if (url.pathname === '/status') {
         const locale = url.searchParams.get('locale');
         const directory = url.searchParams.get('directory');

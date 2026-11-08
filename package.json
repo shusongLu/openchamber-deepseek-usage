@@ -1,20 +1,22 @@
 {
   "name": "openchamber-deepseek-usage",
-  "version": "0.7.3",
+  "version": "0.8.0",
   "private": true,
   "description": "DeepSeek 余额、用量与峰谷计费面板（OpenChamber 扩展）",
   "scripts": {
     "build": "node build.mjs"
   },
   "devDependencies": {
-    "@openchamber/sdk": "2.6.0",
+    "@openchamber/sdk": "2.7.0",
     "@types/node": "^24.0.0",
     "esbuild": "^0.28.2",
     "typescript": "^5.9.0"
   },
   "openchamber": {
     "apiVersion": 1,
-    "engines": { "openchamber": ">=2.0.1" },
+    "engines": {
+      "openchamber": ">=2.7.0"
+    },
     "contributes": {
       "panel": {
         "id": "deepseek-usage",
@@ -34,10 +36,16 @@
         "entry": "status/index.html",
         "height": 128
       },
-      "capabilities": ["sessions"],
+      "capabilities": [
+        "sessions"
+      ],
       "service": {
         "entry": "service/main.js",
-        "runtime": "host"
+        "runtime": "host",
+        "provides": ["quota"]
+      },
+      "quota": {
+        "providers": ["deepseek"]
       },
       "actions": [
         {
@@ -45,7 +53,9 @@
           "label": "本条 DeepSeek 费用 / Message cost",
           "where": "message",
           "mode": "background",
-          "roles": ["assistant"]
+          "roles": [
+            "assistant"
+          ]
         }
       ],
       "attach": false

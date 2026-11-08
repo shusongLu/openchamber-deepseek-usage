@@ -120,9 +120,22 @@
   var TRACKER_URL_TOKEN_SET = new Set(TRACKER_URL_TOKENS);
 
   // node_modules/@openchamber/sdk/dist/session-events.js
-  var GUEST_SESSION_EVENT_TYPES = ["turn-finished", "turn-failed", "permission-asked", "question-asked"];
+  var GUEST_SESSION_EVENT_TYPES = [
+    "turn-finished",
+    "turn-failed",
+    "permission-asked",
+    "question-asked",
+    "turn-started",
+    "session-created",
+    "session-archived",
+    "session-deleted"
+  ];
   var SESSION_EVENTS_IDLE_MS = 10 * 6e4;
   var EVENT_TYPES = new Set(GUEST_SESSION_EVENT_TYPES);
+
+  // node_modules/@openchamber/sdk/dist/service-host.js
+  var SERVICE_SCHEDULE_IDLE_MS = 10 * 6e4;
+  var MENTIONS_IDLE_MS = 10 * 6e4;
 
   // node_modules/@openchamber/sdk/dist/file-editor.js
   var GUEST_FILE_EDITOR_CONTENT_MAX = 2e7;
@@ -187,6 +200,7 @@
   };
 
   // node_modules/@openchamber/sdk/dist/contract.js
+  var GUEST_BLOCK_ANSWER_MAX = 2e3;
   var GUEST_FILE_STAT_KINDS = ["file", "directory", "other", "missing"];
   var isStartSessionResult = (value) => Boolean(value && "sessionId" in value);
   var isPromptResult = (value) => Boolean(value && "sent" in value && !("sessionId" in value));
@@ -352,6 +366,7 @@
     "item",
     "resolve",
     "action",
+    "service-event",
     "status-control-event",
     "popover-closed",
     "file-open",
@@ -440,6 +455,8 @@
     const connectionListeners = /* @__PURE__ */ new Set();
     const settingsListeners = /* @__PURE__ */ new Set();
     const itemListeners = /* @__PURE__ */ new Set();
+    const blockListeners = /* @__PURE__ */ new Set();
+    const serviceEventListeners = /* @__PURE__ */ new Set();
     const statusControlListeners = /* @__PURE__ */ new Set();
     const popoverClosedListeners = /* @__PURE__ */ new Set();
     const lateGenerateListeners = /* @__PURE__ */ new Set();
@@ -518,7 +535,13 @@
         emit(connectionListeners, message.payload.connection);
         emit(settingsListeners, message.payload.settings);
         emit(itemListeners, message.payload.item);
+        if (message.payload.block)
+          emit(blockListeners, message.payload.block);
         listenForLateGenerate();
+        return;
+      }
+      if (message.type === "service-event") {
+        emit(serviceEventListeners, message.payload);
         return;
       }
       if (message.type === "generate-late") {
@@ -985,6 +1008,20 @@
           itemListeners.delete(listener);
         };
       },
+      onBlock: (listener) => {
+        blockListeners.add(listener);
+        if (lastReady?.block)
+          listener(lastReady.block);
+        return () => {
+          blockListeners.delete(listener);
+        };
+      },
+      onServiceEvent: (listener) => {
+        serviceEventListeners.add(listener);
+        return () => {
+          serviceEventListeners.delete(listener);
+        };
+      },
       onStatusControl: (listener) => {
         statusControlListeners.add(listener);
         return () => {
@@ -1054,6 +1091,13 @@
         id: nextId(ids),
         payload: { sha }
       }) : Promise.reject(new HostRequestError("HOST_REJECTED", "Commit id must be 7 to 64 hex characters.")),
+      answerBlock: (text) => request({
+        channel: OPENCHAMBER_SDK_CHANNEL,
+        v: OPENCHAMBER_SDK_API_VERSION,
+        type: "block-answer",
+        id: nextId(ids),
+        payload: { text: text.trim().slice(0, GUEST_BLOCK_ANSWER_MAX) }
+      }),
       openSurface: (surfaceId) => request({
         channel: OPENCHAMBER_SDK_CHANNEL,
         v: OPENCHAMBER_SDK_API_VERSION,
@@ -1354,6 +1398,8 @@
         connectionListeners.clear();
         settingsListeners.clear();
         itemListeners.clear();
+        blockListeners.clear();
+        serviceEventListeners.clear();
         statusControlListeners.clear();
         popoverClosedListeners.clear();
         lateGenerateListeners.clear();
@@ -1382,6 +1428,7 @@
   var SOURCE_CONTROL_PROVIDER_IDLE_MS = 10 * 6e4;
   var NOTIFICATIONS_PROVIDER_IDLE_MS = 10 * 6e4;
   var TRACKER_PROVIDER_IDLE_MS = 10 * 6e4;
+  var QUOTA_PROVIDER_IDLE_MS = 10 * 6e4;
 
   // node_modules/@openchamber/sdk/dist/service-surface.js
   var SURFACE_CONTROLLERS = ["none", "agent", "user"];
